@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -167,9 +166,7 @@ class _HomePageState extends State<HomePage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 8),
-
               Text(
                 'Olvasd be egy termék vonalkódját, '
                 'és ismerd meg a tápértékeit.',
@@ -177,16 +174,12 @@ class _HomePageState extends State<HomePage> {
                   color: Colors.grey.shade400,
                 ),
               ),
-
               const SizedBox(height: 25),
-
-              // Keresőfelület
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.stretch,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Text(
                         'TERMÉK KERESÉSE',
@@ -195,9 +188,7 @@ class _HomePageState extends State<HomePage> {
                           letterSpacing: 1.2,
                         ),
                       ),
-
                       const SizedBox(height: 15),
-
                       TextField(
                         controller: barcodeController,
                         keyboardType: TextInputType.number,
@@ -208,9 +199,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                         onSubmitted: searchProduct,
                       ),
-
                       const SizedBox(height: 12),
-
                       FilledButton.icon(
                         onPressed: loading
                             ? null
@@ -220,9 +209,7 @@ class _HomePageState extends State<HomePage> {
                         icon: const Icon(Icons.search),
                         label: const Text('TERMÉK KERESÉSE'),
                       ),
-
                       const SizedBox(height: 8),
-
                       OutlinedButton.icon(
                         onPressed: loading ? null : openScanner,
                         icon: const Icon(
@@ -236,9 +223,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 20),
-
               if (loading)
                 const Center(
                   child: Padding(
@@ -246,7 +231,6 @@ class _HomePageState extends State<HomePage> {
                     child: CircularProgressIndicator(),
                   ),
                 ),
-
               if (error != null)
                 Card(
                   child: Padding(
@@ -259,12 +243,8 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-
-              if (product != null)
-                ProductDetails(product: product!),
-
+              if (product != null) ProductDetails(product: product!),
               const SizedBox(height: 30),
-
               Center(
                 child: Text(
                   'DATA SOURCE: OPEN FOOD FACTS',
@@ -282,10 +262,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
-
-// =====================================================
-// BARCODE SCANNER
-// =====================================================
 
 class ScannerPage extends StatefulWidget {
   const ScannerPage({super.key});
@@ -322,7 +298,6 @@ class _ScannerPageState extends State<ScannerPage> {
               Navigator.pop(context, barcode);
             },
           ),
-
           Center(
             child: Container(
               width: 280,
@@ -336,7 +311,6 @@ class _ScannerPageState extends State<ScannerPage> {
               ),
             ),
           ),
-
           Positioned(
             bottom: 45,
             left: 20,
@@ -358,10 +332,6 @@ class _ScannerPageState extends State<ScannerPage> {
     );
   }
 }
-
-// =====================================================
-// PRODUCT DETAILS
-// =====================================================
 
 class ProductDetails extends StatelessWidget {
   final Map<String, dynamic> product;
@@ -394,18 +364,14 @@ class ProductDetails extends StatelessWidget {
               icon,
               color: const Color(0xFF18A879),
             ),
-
             const SizedBox(height: 10),
-
             Text(
               title,
               style: const TextStyle(
                 color: Colors.white70,
               ),
             ),
-
             const SizedBox(height: 4),
-
             Text(
               amount,
               style: const TextStyle(
@@ -421,11 +387,20 @@ class ProductDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nutrition =
-        product['nutriments'] as Map<String, dynamic>? ?? {};
+    final nutrition = product['nutriments'] as Map<String, dynamic>? ?? {};
 
-    String nutrient(String key, String unit) {
-      final amount = nutrition[key];
+    dynamic findNutrientValue(List<String> keys) {
+      for (final key in keys) {
+        final val = nutrition[key];
+        if (val != null && val.toString().isNotEmpty) {
+          return val;
+        }
+      }
+      return null;
+    }
+
+    String formatNutrient(List<String> keys, String unit) {
+      final amount = findNutrientValue(keys);
 
       if (amount == null) return 'Nincs adat';
 
@@ -433,12 +408,50 @@ class ProductDetails extends StatelessWidget {
         return '${amount.toStringAsFixed(1)} $unit';
       }
 
+      final parsed = num.tryParse(amount.toString());
+      if (parsed != null) {
+        return '${parsed.toStringAsFixed(1)} $unit';
+      }
+
       return '$amount $unit';
     }
 
+    String getEnergy() {
+      final kcal = findNutrientValue([
+        'energy-kcal_100g',
+        'energy-kcal_100ml',
+        'energy-kcal',
+        'energy-kcal_serving',
+      ]);
+
+      if (kcal != null) {
+        final parsed = kcal is num ? kcal : num.tryParse(kcal.toString());
+        if (parsed != null) {
+          return '${parsed.toStringAsFixed(1)} kcal';
+        }
+      }
+
+      final kj = findNutrientValue([
+        'energy-kj_100g',
+        'energy-kj_100ml',
+        'energy_100g',
+        'energy_100ml',
+        'energy',
+      ]);
+
+      if (kj != null) {
+        final parsed = kj is num ? kj : num.tryParse(kj.toString());
+        if (parsed != null) {
+          final converted = parsed / 4.184;
+          return '${converted.toStringAsFixed(1)} kcal';
+        }
+      }
+
+      return 'Nincs adat';
+    }
+
     final name = value(
-      product['product_name_hu'] ??
-          product['product_name'],
+      product['product_name_hu'] ?? product['product_name'],
     );
 
     final imageUrl = product['image_url']?.toString();
@@ -447,7 +460,6 @@ class ProductDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 30),
-
         const Text(
           'TERMÉK ADATAI',
           style: TextStyle(
@@ -455,11 +467,8 @@ class ProductDetails extends StatelessWidget {
             letterSpacing: 1.3,
           ),
         ),
-
         const SizedBox(height: 15),
-
-        if (imageUrl != null &&
-            imageUrl.startsWith('https://'))
+        if (imageUrl != null && imageUrl.startsWith('https://'))
           Center(
             child: Image.network(
               imageUrl,
@@ -473,9 +482,7 @@ class ProductDetails extends StatelessWidget {
               },
             ),
           ),
-
         const SizedBox(height: 15),
-
         Text(
           name,
           style: const TextStyle(
@@ -483,103 +490,119 @@ class ProductDetails extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-
         const SizedBox(height: 5),
-
         Text('Márka: ${value(product['brands'])}'),
         Text('Kiszerelés: ${value(product['quantity'])}'),
         Text('Vonalkód: ${value(product['code'])}'),
-
         const SizedBox(height: 20),
-
         const Text(
-          'TÁPÉRTÉK 100 GRAMMONKÉNT',
+          'TÁPÉRTÉK 100 G / 100 ML',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             letterSpacing: 1,
           ),
         ),
-
         const SizedBox(height: 12),
-
         GridView.count(
-          crossAxisCount:
-              MediaQuery.of(context).size.width > 550 ? 4 : 2,
+          crossAxisCount: MediaQuery.of(context).size.width > 550 ? 4 : 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           childAspectRatio: 1.5,
           children: [
             infoCard(
               'Energia',
-              nutrient('energy-kcal_100g', 'kcal'),
+              getEnergy(),
               Icons.local_fire_department,
             ),
             infoCard(
               'Fehérje',
-              nutrient('proteins_100g', 'g'),
+              formatNutrient(
+                ['proteins_100g', 'proteins_100ml', 'proteins', 'proteins_serving'],
+                'g',
+              ),
               Icons.fitness_center,
             ),
             infoCard(
               'Szénhidrát',
-              nutrient('carbohydrates_100g', 'g'),
+              formatNutrient(
+                [
+                  'carbohydrates_100g',
+                  'carbohydrates_100ml',
+                  'carbohydrates',
+                  'carbohydrates_serving',
+                ],
+                'g',
+              ),
               Icons.grain,
             ),
             infoCard(
               'Zsír',
-              nutrient('fat_100g', 'g'),
+              formatNutrient(
+                ['fat_100g', 'fat_100ml', 'fat', 'fat_serving'],
+                'g',
+              ),
               Icons.water_drop,
             ),
             infoCard(
               'Cukor',
-              nutrient('sugars_100g', 'g'),
+              formatNutrient(
+                ['sugars_100g', 'sugars_100ml', 'sugars', 'sugars_serving'],
+                'g',
+              ),
               Icons.cake,
             ),
             infoCard(
               'Rost',
-              nutrient('fiber_100g', 'g'),
+              formatNutrient(
+                ['fiber_100g', 'fiber_100ml', 'fiber', 'fiber_serving'],
+                'g',
+              ),
               Icons.eco,
             ),
             infoCard(
               'Só',
-              nutrient('salt_100g', 'g'),
+              formatNutrient(
+                ['salt_100g', 'salt_100ml', 'salt', 'salt_serving'],
+                'g',
+              ),
               Icons.restaurant,
             ),
             infoCard(
               'Telített zsír',
-              nutrient('saturated-fat_100g', 'g'),
+              formatNutrient(
+                [
+                  'saturated-fat_100g',
+                  'saturated-fat_100ml',
+                  'saturated-fat',
+                  'saturated-fat_serving',
+                ],
+                'g',
+              ),
               Icons.opacity,
             ),
           ],
         ),
-
         const SizedBox(height: 20),
-
         detailSection(
           'ÖSSZETEVŐK',
-          product['ingredients_text_hu'] ??
-              product['ingredients_text'],
+          product['ingredients_text_hu'] ?? product['ingredients_text'],
         ),
-
         detailSection(
           'ALLERGÉNEK',
           product['allergens'],
         ),
-
         detailSection(
           'NYOMOKBAN TARTALMAZHAT',
           product['traces'],
         ),
-
         detailSection(
           'KATEGÓRIÁK',
           product['categories'],
         ),
-
         detailSection(
           'NUTRI-SCORE',
           product['nutriscore_grade'],
         ),
-
         detailSection(
           'NOVA CSOPORT',
           product['nova_group'],
@@ -605,9 +628,7 @@ class ProductDetails extends StatelessWidget {
                 color: Color(0xFF18A879),
               ),
             ),
-
             const SizedBox(height: 8),
-
             Text(value(content)),
           ],
         ),
